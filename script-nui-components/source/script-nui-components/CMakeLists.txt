@@ -29,6 +29,7 @@ add_library(
         "badge.cpp"
         "tab_strip.cpp"
         "list_row.cpp"
+        "split_button.cpp"
 )
 
 target_include_directories(script-nui-components PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../../include")
