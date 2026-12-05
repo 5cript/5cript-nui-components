@@ -7,6 +7,8 @@
 #include <nui/event_system/observed_value.hpp>
 #include <nui/frontend/state_transformer.hpp>
 #include <nui/frontend/attributes/impl/attribute_factory.hpp>
+#include <nui/frontend/attributes/style.hpp>
+#include <nui/event_system/observed_value_combinator.hpp>
 
 #include <functional>
 #include <optional>
@@ -39,7 +41,49 @@ namespace ScriptNuiComponents
                 return "value"_prop = statefulObject;
             }
         };
+
+        /**
+         * @brief Hands the current value to the stylesheet as the number `--slider-value`, which the track
+         * fill of a slider with ticks is computed from.
+         */
+        struct TrackValueReify
+        {
+            using type = Nui::Attribute;
+
+            static type reify(Nui::StateTransformerBase const&, int value);
+
+            static type reify(Nui::StateTransformerBase const&, auto& statefulObject)
+            {
+                return Nui::Attributes::style = observe(statefulObject).generate([](int value) {
+                    return trackValueStyle(value);
+                });
+            }
+
+            template <typename Generator, typename... ObservedValues>
+            static type reify(
+                Nui::StateTransformerBase const&,
+                Nui::ObservedValueCombinatorWithGenerator<Generator, ObservedValues...>& statefulObject)
+            {
+                return Nui::Attributes::style = statefulObject.combinator().generate([statefulObject]() {
+                    return trackValueStyle(statefulObject.value());
+                });
+            }
+
+            static std::string trackValueStyle(int value);
+        };
     }
+
+    /**
+     * @brief A labelled mark under the track of a slider.
+     */
+    struct SliderTick
+    {
+        /** @brief Slider value the mark sits at, between min and max. */
+        int position = 0;
+
+        /** @brief Text of the mark. */
+        std::string label = {};
+    };
 
     /**
      * @brief Caller-facing options for the slider component.
@@ -51,7 +95,7 @@ namespace ScriptNuiComponents
     struct SliderOptions
     {
         /** @brief The slider's current value (plain or observed). */
-        Nui::StateTransformer<SliderDetail::ValueReify> value = 0;
+        Nui::StateTransformer<SliderDetail::ValueReify, SliderDetail::TrackValueReify> value = 0;
 
         /** @brief Lower bound. */
         int min = 0;
@@ -62,8 +106,17 @@ namespace ScriptNuiComponents
         /** @brief Step size between discrete values. */
         int step = 1;
 
-        /** @brief Extra attributes merged onto the <input> element. */
+        /**
+         * @brief Extra attributes merged onto the <input> element. A scale that is not linear names its
+         * values here with `aria-valuetext`.
+         */
         std::vector<Nui::Attribute> attributes = {};
+
+        /**
+         * @brief Marks under the track. With marks the slider is wrapped in `div.script-nui-slider-scale`
+         * and its track is filled up to the thumb; without any it stays the bare <input>.
+         */
+        std::vector<SliderTick> ticks = {};
 
         /** @brief Fires on every input (drag). Receives the new integer value. */
         std::function<void(int)> onInput = {};
@@ -83,8 +136,9 @@ namespace ScriptNuiComponents
      * @brief Render a slider bound to the given options.
      *
      * The rendered element is a single native <input type="range"> carrying the
-     * `script-nui-slider` CSS class. Pair with a neighbouring element displaying
-     * the current value if needed.
+     * `script-nui-slider` CSS class, wrapped together with its marks when ticks are given.
+     * Pair with a neighbouring element displaying the current value if needed.
+     * The positions are linear; see slider_scale.hpp to map them onto a logarithmic range.
      */
     Nui::ElementRenderer slider(SliderOptions options);
 }
