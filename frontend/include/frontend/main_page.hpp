@@ -8,6 +8,7 @@
 #include <script-nui-components/dialog.hpp>
 #include <script-nui-components/tabs.hpp>
 #include <script-nui-components/popup_menu.hpp>
+#include <script-nui-components/popover.hpp>
 #include <script-nui-components/pill.hpp>
 #include <script-nui-components/pill_list.hpp>
 #include <script-nui-components/tag_box.hpp>
@@ -82,6 +83,26 @@ class MainPage
      */
     Nui::ElementRenderer slotExtensionsSection();
 
+    /**
+     * @brief Split buttons: two actions, the tint, a hidden arrow and a variant, see main_page_controls.cpp.
+     */
+    Nui::ElementRenderer splitButtonSection();
+
+    /**
+     * @brief Sliders: bare, with ticks, and logarithmic with a stop past the scale, see main_page_controls.cpp.
+     */
+    Nui::ElementRenderer sliderSection();
+
+    /**
+     * @brief A split button that toggles a popover with a switch, a select and a slider in it.
+     */
+    Nui::ElementRenderer popoverSection();
+
+    /**
+     * @brief The content of the popover of popoverSection().
+     */
+    Nui::ElementRenderer popoverBody();
+
     /// Rebuilds the observed pill list from pillLabels_/pillSelected_ (the demo's source of truth).
     void rebuildFilterPills();
 
@@ -117,12 +138,18 @@ class MainPage
     std::shared_ptr<Nui::Observed<std::string>> selectedTab_{std::make_shared<Nui::Observed<std::string>>("conflicts")};
     Nui::Observed<int> selectedRow_{0};
 
+    Nui::Observed<bool> splitButtonActive_{false};
+    Nui::Observed<bool> splitButtonDropdown_{true};
+    Nui::Observed<int> plainSlider_{4};
+    Nui::Observed<int> rateSlider_{47};
+
     ScriptNuiComponents::ResizableTable table_;
     ScriptNuiComponents::Dialog dialog_;
     ScriptNuiComponents::Tabs tabs_;
     ScriptNuiComponents::PopupMenu popupMenu_;
     ScriptNuiComponents::TagBox tagBox_;
     ScriptNuiComponents::Toast toast_;
+    ScriptNuiComponents::Popover popover_;
     ScriptNuiComponents::ProgressBar imperativeBar_{{
         .height = "11px",
         .minimum = 0,

@@ -1,4 +1,4 @@
-target_sources(${PROJECT_NAME}-test PRIVATE main.cpp main_page.cpp main_page_progress.cpp main_page_indicators.cpp)
+target_sources(${PROJECT_NAME}-test PRIVATE main.cpp main_page.cpp main_page_progress.cpp main_page_indicators.cpp main_page_controls.cpp)
 
 target_include_directories(${PROJECT_NAME}-test PRIVATE ${CMAKE_SOURCE_DIR}/frontend/include)
 
@@ -64,4 +64,7 @@ nui_prepare_emscripten_target(
         "${CMAKE_SOURCE_DIR}/styles/badge.css"
         "${CMAKE_SOURCE_DIR}/styles/tab_strip.css"
         "${CMAKE_SOURCE_DIR}/styles/list_row.css"
+        "${CMAKE_SOURCE_DIR}/styles/split_button.css"
+        "${CMAKE_SOURCE_DIR}/styles/popover.css"
+        "${CMAKE_SOURCE_DIR}/styles/slider.css"
 )

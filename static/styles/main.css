@@ -21,6 +21,9 @@
 @import "./badge.css";
 @import "./tab_strip.css";
 @import "./list_row.css";
+@import "./split_button.css";
+@import "./popover.css";
+@import "./slider.css";
 @import "./themes/light.css";
 
 :root {

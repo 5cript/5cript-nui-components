@@ -877,3 +877,172 @@ Nui::ElementRenderer MainPage::render()
     --script-nui-message-strip-icon-color: currentColor;
 }
 ```
+
+### Split Button
+
+A main button and an arrow button in one bordered group. Each part has its own click handler and attributes, so the
+arrow can open a menu while the main part acts, or both can do the same.
+
+Markup: `div.script-nui-split-button` with `data-active` while tinted and `data-dropdown` while the arrow shows, holding
+`button.script-nui-button.script-nui-split-button-main` (icon, then `span.script-nui-split-button-label`) and
+`button.script-nui-button.script-nui-split-button-dropdown`. Both parts are buttons of the library and carry the
+`data-variant`.
+
+#### C++
+
+```cpp
+#include <script-nui-components/split_button.hpp>
+
+using namespace ScriptNuiComponents;
+
+Nui::ElementRenderer MainPage::render()
+{
+    return body{}(
+        splitButton({
+            // A string, an Observed<std::string> or a combinator.
+            .text = "Cancel All",
+            .icon = Ui5Icons::performance(),
+            // Root, main part and arrow part.
+            .attributes = {},
+            .mainAttributes = {},
+            .dropdownAttributes = {id = "cancel-more"},
+            .onClick = [](Nui::WebApi::MouseEvent const&) {},
+            .onDropdownClick = [](Nui::WebApi::MouseEvent const&) {},
+            // Title and accessible name of the arrow part.
+            .dropdownTitle = "More options",
+            // Bools, Observed<bool> or combinators. Without the arrow the main part is a lone button.
+            .dropdown = true,
+            .active = false,
+            .styleVariant = StyleVariant::Regular,
+        })
+    );
+}
+```
+
+#### Css Variables
+
+Both parts are styled by the button stylesheet, so the colours, font and radius are those of the button
+(`--script-nui-components-button-*`).
+
+```css
+:root {
+    /* Border, icon and background tint while active. */
+    --script-nui-components-split-button-active-color: #3b82f6;
+}
+```
+
+### Popover
+
+A floating panel with any content next to an anchor element. It is a native `popover="auto"` element: a click outside
+or Escape closes it, a select inside keeps it open. It is placed with CSS anchor positioning, below its anchor with
+left edges aligned, and flips to the other side where it would leave the viewport. This needs an engine with anchor
+positioning (Chromium 125, WebKitGTK 2.50, Safari 26).
+
+Buttons that toggle it carry `target()`, the browser then opens and closes it. The anchor carries `anchor()`, a `style`
+attribute; an anchor with a style of its own puts `anchor-name: <anchorName()>` into it instead.
+
+#### C++
+
+```cpp
+#include <script-nui-components/popover.hpp>
+
+using namespace ScriptNuiComponents;
+
+// MainPage members:
+//
+// Popover popover_{{.id = "rate-popover", .onToggle = [](bool isOpen) {}}, div{}("Any content")};
+
+Nui::ElementRenderer MainPage::render()
+{
+    return body{}(
+        splitButton({
+            .text = "Rate",
+            .attributes = {popover_.anchor()},
+            .mainAttributes = {popover_.target()},
+            .dropdownAttributes = {popover_.target()},
+        }),
+        popover_()
+    );
+}
+
+// popover_.open(), popover_.close() and popover_.isOpen() work from code.
+```
+
+#### Css Variables
+
+```css
+:root {
+    --script-nui-components-popover-background-color: #262626;
+    --script-nui-components-popover-color: #dddddd;
+    --script-nui-components-popover-border-color: #5F5E5A;
+    --script-nui-components-popover-border-radius: 8px;
+    --script-nui-components-popover-box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+    --script-nui-components-popover-padding: 0.75rem;
+    --script-nui-components-popover-font: inherit;
+    --script-nui-components-popover-font-size: 0.8rem;
+    /* Distance to the anchor. */
+    --script-nui-components-popover-gap: 4px;
+}
+```
+
+### Slider
+
+A native range input. With `ticks` it is wrapped in `div.script-nui-slider-scale`, gets labelled marks under the track
+and a track that is filled up to the thumb; without ticks it is the bare `input.script-nui-slider`.
+
+The positions are linear integers. `LogarithmicSliderScale` maps them onto a logarithmic range; a stop past the scale
+(like "no limit") is the one position after its `steps`, so `.max = steps + 1`.
+
+#### C++
+
+```cpp
+#include <script-nui-components/slider.hpp>
+#include <script-nui-components/slider_scale.hpp>
+
+using namespace ScriptNuiComponents;
+
+// MainPage members:
+//
+// Nui::Observed<int> position_{50};
+
+Nui::ElementRenderer MainPage::render()
+{
+    // Positions 0..100 are 10 to 1000000, every step multiplies by the same factor.
+    const LogarithmicSliderScale scale{.minimum = 10.0, .maximum = 1'000'000.0, .steps = 100};
+
+    return body{}(
+        slider({
+            // An int or an Observed<int>.
+            .value = position_,
+            .min = 0,
+            .max = 100,
+            .step = 1,
+            // On the input. A scale that is not linear names its values with aria-valuetext.
+            .attributes = {},
+            .ticks = {
+                {.position = scale.positionOf(10.0), .label = "10"},
+                {.position = scale.positionOf(1000.0), .label = "1K"},
+                {.position = scale.positionOf(1'000'000.0), .label = "1M"},
+            },
+            // Every drag step and the release.
+            .onInput = [scale](int position) { const double value = scale.valueAt(position); },
+            .onChange = [](int position) {},
+        })
+    );
+}
+```
+
+#### Css Variables
+
+```css
+:root {
+    --script-nui-components-slider-track-color: #374151;
+    --script-nui-components-slider-track-fill-color: #3b82f6;
+    --script-nui-components-slider-thumb-color: #dddddd;
+    --script-nui-components-slider-thumb-size: 14px;
+    --script-nui-components-slider-track-height: 4px;
+    --script-nui-components-slider-tick-color: #aaaaaa;
+    --script-nui-components-slider-tick-font: inherit;
+    --script-nui-components-slider-tick-font-size: 0.7rem;
+}
+```

@@ -186,4 +186,16 @@
     --script-nui-components-list-row-selected-background: rgba(26, 115, 199, 0.15);
     --script-nui-components-list-row-selected-color: #0c447c;
     --script-nui-components-list-row-focus-color: #1a73c7;
+
+    /* Split button (light), its other colours are those of the button */
+    --script-nui-components-split-button-active-color: #1a73c7;
+
+    /* Popover (light) */
+    --script-nui-components-popover-background-color: #f7f7f5;
+    --script-nui-components-popover-color: #1a1a18;
+    --script-nui-components-popover-border-color: #cccbc7;
+    --script-nui-components-popover-box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
+
+    /* Slider ticks (light) */
+    --script-nui-components-slider-tick-color: #5f5f5c;
 }
