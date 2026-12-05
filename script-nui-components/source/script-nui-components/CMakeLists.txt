@@ -30,6 +30,7 @@ add_library(
         "tab_strip.cpp"
         "list_row.cpp"
         "split_button.cpp"
+        "popover.cpp"
 )
 
 target_include_directories(script-nui-components PUBLIC "${CMAKE_CURRENT_LIST_DIR}/../../include")
