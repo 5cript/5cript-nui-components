@@ -1,0 +1,51 @@
+/* Both parts are .script-nui-button elements, this joins them into one group. */
+.script-nui-split-button {
+    --active-color: var(--script-nui-components-split-button-active-color, #3b82f6);
+
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: stretch;
+
+    &>.script-nui-button {
+        margin: 0;
+    }
+
+    /* Above its neighbour, or the shared border would cut the ring. */
+    &>.script-nui-button:not(:disabled):focus {
+        position: relative;
+        z-index: 1;
+    }
+
+    &>.script-nui-split-button-dropdown {
+        display: none;
+        padding: 0 0.4em;
+        margin-left: -1px;
+        border-radius: 0 var(--border-radius) var(--border-radius) 0;
+
+        &>svg {
+            width: 0.8em;
+            height: 0.8em;
+        }
+    }
+
+    &[data-dropdown]>.script-nui-split-button-main {
+        border-radius: var(--border-radius) 0 0 var(--border-radius);
+    }
+
+    &[data-dropdown]>.script-nui-split-button-dropdown {
+        display: flex;
+    }
+
+    /* A layer over the background of the variant, which stays visible under it. */
+    &[data-active]>.script-nui-button {
+        border-color: var(--active-color);
+        background-image: linear-gradient(
+            color-mix(in srgb, var(--active-color) 14%, transparent),
+            color-mix(in srgb, var(--active-color) 14%, transparent)
+        );
+    }
+
+    &[data-active]>.script-nui-split-button-main>svg {
+        color: var(--active-color);
+    }
+}
