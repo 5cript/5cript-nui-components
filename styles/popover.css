@@ -1,0 +1,31 @@
+.script-nui-popover {
+    --background-color: var(--script-nui-components-popover-background-color, #262626);
+    --color: var(--script-nui-components-popover-color, #dddddd);
+    --border-color: var(--script-nui-components-popover-border-color, #5F5E5A);
+    --border-radius: var(--script-nui-components-popover-border-radius, 8px);
+    --box-shadow: var(--script-nui-components-popover-box-shadow, 0 12px 28px rgba(0, 0, 0, 0.55));
+    --padding: var(--script-nui-components-popover-padding, 0.75rem);
+    --font: var(--script-nui-components-popover-font, inherit);
+    --font-size: var(--script-nui-components-popover-font-size, 0.8rem);
+    --gap: var(--script-nui-components-popover-gap, 4px);
+
+    /* Below the anchor, left edges aligned. The anchor itself comes from position-anchor in the element's style. */
+    position: fixed;
+    inset: auto;
+    margin: var(--gap) 0;
+    position-area: bottom span-right;
+    position-try-fallbacks: flip-inline, flip-block, flip-block flip-inline;
+
+    box-sizing: border-box;
+    max-width: calc(100vw - 12px);
+    max-height: calc(100vh - 12px);
+    overflow: auto;
+    padding: var(--padding);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    background-color: var(--background-color);
+    color: var(--color);
+    font-family: var(--font);
+    font-size: var(--font-size);
+    box-shadow: var(--box-shadow);
+}
