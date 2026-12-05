@@ -98,6 +98,7 @@ MainPage::MainPage()
           .style = ScriptNuiComponents::ToastStyle::Box,
           .position = ScriptNuiComponents::ToastPosition::BottomRight,
       }}
+    , popover_{{.id = "demo-popover"}, popoverBody()}
 {
     rebuildFilterPills();
 
@@ -243,6 +244,9 @@ Nui::ElementRenderer MainPage::render()
                 section("Tab Strip", tabStripSection()),
                 section("List Row", listRowSection()),
                 section("Header End and Action Slots", slotExtensionsSection()),
+                section("Split Button", splitButtonSection()),
+                section("Slider", sliderSection()),
+                section("Popover", popoverSection()),
                 section("Buttons",
                     div{
                         style = "display: flex; gap: 5px;"
