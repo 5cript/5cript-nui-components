@@ -1,0 +1,123 @@
+.script-nui-slider {
+    --track-color: var(--script-nui-components-slider-track-color, #374151);
+    --track-fill-color: var(--script-nui-components-slider-track-fill-color, #3b82f6);
+    --thumb-color: var(--script-nui-components-slider-thumb-color, #dddddd);
+    --thumb-size: var(--script-nui-components-slider-thumb-size, 14px);
+    --track-height: var(--script-nui-components-slider-track-height, 4px);
+    /* Where the filled part of the track ends. A slider with ticks computes it from its value. */
+    --fill-stop: 0px;
+
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: var(--thumb-size);
+    background: transparent;
+    outline: none;
+    cursor: pointer;
+}
+
+.script-nui-slider::-webkit-slider-runnable-track {
+    height: var(--track-height);
+    background: linear-gradient(
+        to right,
+        var(--track-fill-color) var(--fill-stop),
+        var(--track-color) var(--fill-stop)
+    );
+    border-radius: 9999px;
+}
+
+.script-nui-slider::-moz-range-track {
+    height: var(--track-height);
+    background: var(--track-color);
+    border-radius: 9999px;
+}
+
+.script-nui-slider::-moz-range-progress {
+    height: var(--track-height);
+    background: var(--track-fill-color);
+    border-radius: 9999px;
+}
+
+.script-nui-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: var(--thumb-size);
+    height: var(--thumb-size);
+    border-radius: 9999px;
+    background: var(--thumb-color);
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    margin-top: calc((var(--track-height) - var(--thumb-size)) / 2);
+    transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.script-nui-slider::-moz-range-thumb {
+    width: var(--thumb-size);
+    height: var(--thumb-size);
+    border-radius: 9999px;
+    background: var(--thumb-color);
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.script-nui-slider:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+}
+
+.script-nui-slider:focus-visible::-moz-range-thumb {
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+}
+
+.script-nui-slider:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* A slider with ticks: the scale holds the bounds, the track the value, both as numbers for calc(). */
+.script-nui-slider-scale {
+    --thumb-size: var(--script-nui-components-slider-thumb-size, 14px);
+    --tick-color: var(--script-nui-components-slider-tick-color, #aaaaaa);
+    --tick-font: var(--script-nui-components-slider-tick-font, inherit);
+    --tick-font-size: var(--script-nui-components-slider-tick-font-size, 0.7rem);
+    --slider-range: calc(var(--slider-max) - var(--slider-min));
+
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    min-width: 0;
+}
+
+.script-nui-slider-track {
+    display: flex;
+
+    /* Without the margin of the browser, or the ticks, placed over the full width, would be off at the ends. */
+    &>.script-nui-slider {
+        margin: 0;
+        --fill-stop: calc(
+            var(--thumb-size) / 2 + (100% - var(--thumb-size)) * (var(--slider-value) - var(--slider-min)) /
+                var(--slider-range)
+        );
+    }
+}
+
+.script-nui-slider-ticks {
+    position: relative;
+    height: 1.3em;
+    color: var(--tick-color);
+    font-family: var(--tick-font);
+    font-size: var(--tick-font-size);
+    line-height: 1.3;
+    user-select: none;
+
+    /* Centred under the place the thumb has at the tick's position: the thumb travels its own width less. */
+    &>span {
+        position: absolute;
+        top: 0;
+        left: calc(
+            var(--thumb-size) / 2 + (100% - var(--thumb-size)) * (var(--slider-tick) - var(--slider-min)) /
+                var(--slider-range)
+        );
+        transform: translateX(-50%);
+        white-space: nowrap;
+    }
+}
