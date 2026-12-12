@@ -273,8 +273,10 @@ namespace ScriptNuiComponents
                         return renderItem(e);
                     else if constexpr (std::is_same_v<T, Separator>)
                         return div{class_ = "script-nui-popup-menu__separator"}();
-                    else
+                    else if constexpr (std::is_same_v<T, SectionHeader>)
                         return div{class_ = "script-nui-popup-menu__section-header"}(text{e.title}());
+                    else
+                        return div{class_ = "script-nui-popup-menu__custom"}(e.render());
                 },
                 entry
             );

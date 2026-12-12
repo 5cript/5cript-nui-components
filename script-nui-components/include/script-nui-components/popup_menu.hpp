@@ -26,6 +26,8 @@ namespace ScriptNuiComponents
     ///       PopupMenu::separator(),
     ///       PopupMenu::sectionHeader("Danger zone"),
     ///       PopupMenu::item("Delete", "🗑",  []{…}, /*disabled=*/false),
+    ///       PopupMenu::separator(),
+    ///       PopupMenu::custom([]{ return zoomStepper(); }),
     ///   });
     ///   menu.open(mouseX, mouseY);
     ///
@@ -59,7 +61,18 @@ namespace ScriptNuiComponents
             std::string title;
         };
 
-        using Entry = std::variant<MenuItem, Separator, SectionHeader>;
+        /**
+         * @brief Content the caller renders, such as a stepper or a slider. Clicks inside it keep the menu open.
+         */
+        struct Custom
+        {
+            /**
+             * @brief Called each time the entry is rendered.
+             */
+            std::function<Nui::ElementRenderer()> render;
+        };
+
+        using Entry = std::variant<MenuItem, Separator, SectionHeader, Custom>;
 
         // ── Convenience factories ────────────────────────────────────────────
 
@@ -108,6 +121,16 @@ namespace ScriptNuiComponents
         static Entry sectionHeader(std::string title)
         {
             return SectionHeader{std::move(title)};
+        }
+
+        /**
+         * @brief An entry showing what @p render returns. Clicks inside it keep the menu open, so the content
+         * closes the menu itself where it should.
+         * @param render Called each time the entry is rendered.
+         */
+        static Entry custom(std::function<Nui::ElementRenderer()> render)
+        {
+            return Custom{std::move(render)};
         }
 
         // ── Lifecycle ────────────────────────────────────────────────────────
