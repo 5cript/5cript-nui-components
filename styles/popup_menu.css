@@ -181,3 +181,8 @@
     color: var(--text-muted-color);
     user-select: none;
 }
+
+.script-nui-popup-menu__custom {
+    padding: 0.25rem var(--item-padding-h);
+    font-size: var(--font-size);
+}

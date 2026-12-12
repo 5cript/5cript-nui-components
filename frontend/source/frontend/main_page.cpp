@@ -163,6 +163,42 @@ MainPage::MainPage()
                 Nui::WebApi::Console::log("Action 3 triggered");
             }
         ),
+        PopupMenu::separator(),
+        PopupMenu::custom(
+            [this]() -> Nui::ElementRenderer
+            {
+                using namespace Nui::Elements;
+                using namespace Nui::Attributes;
+                using Nui::Elements::div;
+                using Nui::Elements::span;
+
+                // clang-format off
+                return div{
+                    style = "display: flex; align-items: center; gap: 8px;"
+                }(
+                    ScriptNuiComponents::button({
+                        .text = "-",
+                        .attributes = {
+                            onClick = [this]() {
+                                popupMenuStepperValue_ = popupMenuStepperValue_.value() - 1;
+                            },
+                        },
+                    }),
+                    span{}(observe(popupMenuStepperValue_), [this]() -> Nui::ElementRenderer {
+                        return text{std::to_string(popupMenuStepperValue_.value())}();
+                    }),
+                    ScriptNuiComponents::button({
+                        .text = "+",
+                        .attributes = {
+                            onClick = [this]() {
+                                popupMenuStepperValue_ = popupMenuStepperValue_.value() + 1;
+                            },
+                        },
+                    })
+                );
+                // clang-format on
+            }
+        ),
     });
 }
 

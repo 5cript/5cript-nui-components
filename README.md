@@ -1046,3 +1046,68 @@ Nui::ElementRenderer MainPage::render()
     --script-nui-components-slider-tick-font-size: 0.7rem;
 }
 ```
+
+### Popup Menu
+
+A context menu or dropdown list of items, separators and section headers, shown at a point (`openAt`) or next to an
+anchor element (`openNextTo`). A click on an item closes it and runs the item's action, a click outside closes it.
+`DropdownMenu` puts one behind a labelled button.
+
+`custom` entries show what their render function returns, for example a stepper. Clicks inside them keep the menu
+open; the content closes the menu itself where it should.
+
+#### C++
+
+```cpp
+#include <script-nui-components/popup_menu.hpp>
+
+using namespace ScriptNuiComponents;
+
+// MainPage members:
+//
+// PopupMenu menu_{};
+// Nui::Observed<int> zoom_{3};
+
+void MainPage::setupMenu()
+{
+    menu_.setItems({
+        PopupMenu::item("Open", std::string{}, []() {}),
+        PopupMenu::item("Save", std::string{}, []() {}, false, "Ctrl+S"),
+        PopupMenu::separator(),
+        PopupMenu::sectionHeader("Zoom"),
+        PopupMenu::custom([this]() -> Nui::ElementRenderer {
+            return button({
+                .text = "+",
+                .attributes = {onClick = [this]() { zoom_ = zoom_.value() + 1; }},
+            });
+        }),
+    });
+}
+
+Nui::ElementRenderer MainPage::render()
+{
+    return body{}(
+        div{"contextmenu"_event = [this](Nui::WebApi::MouseEvent event) {
+            menu_.openAt(event.clientX(), event.clientY());
+        }}("Right click here"),
+        menu_()
+    );
+}
+```
+
+#### Css Variables
+
+```css
+:root {
+    --script-nui-popup-menu-bg-color: #202020;
+    --script-nui-popup-menu-border-color: #3f3f3f;
+    --script-nui-popup-menu-text-color: #e4e4f0;
+    --script-nui-popup-menu-text-muted-color: #838391;
+    --script-nui-popup-menu-separator-color: #484848;
+    --script-nui-popup-menu-item-padding-v: 0.45rem;
+    --script-nui-popup-menu-item-padding-h: 0.85rem;
+    --script-nui-popup-menu-font-size: 0.875rem;
+    --script-nui-popup-menu-min-width: 200px;
+    --script-nui-popup-menu-max-width: 320px;
+}
+```
