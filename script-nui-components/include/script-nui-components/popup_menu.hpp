@@ -5,6 +5,7 @@
 #include <nui/frontend/elements.hpp>
 #include <nui/frontend/attributes.hpp>
 
+#include <cassert>
 #include <functional>
 #include <string>
 #include <variant>
@@ -67,7 +68,7 @@ namespace ScriptNuiComponents
         struct Custom
         {
             /**
-             * @brief Called each time the entry is rendered.
+             * @brief Called each time the entry is rendered. Must not be empty.
              */
             std::function<Nui::ElementRenderer()> render;
         };
@@ -126,10 +127,11 @@ namespace ScriptNuiComponents
         /**
          * @brief An entry showing what @p render returns. Clicks inside it keep the menu open, so the content
          * closes the menu itself where it should.
-         * @param render Called each time the entry is rendered.
+         * @param render Called each time the entry is rendered. Must not be empty.
          */
         static Entry custom(std::function<Nui::ElementRenderer()> render)
         {
+            assert(render && "PopupMenu::custom needs a render function");
             return Custom{std::move(render)};
         }
 
