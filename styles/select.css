@@ -18,6 +18,7 @@
     border-color: var(--border-color);
     border-style: solid;
     border-width: 1px;
+    padding: 0 0.5em;
     background-color: var(--background-color);
     color: var(--color);
     font: var(--font);
@@ -54,7 +55,6 @@
         align-items: center;
         flex-shrink: 0;
         gap: 0.35em;
-        margin-left: 0.5em;
         color: var(--label-color);
         white-space: nowrap;
 
@@ -73,7 +73,7 @@
     &>.script-nui-select-prefix + span {
         height: 1lh;
         flex-grow: 1;
-        margin: 0.5em 0.5em;
+        margin: 0.5em 0.5em 0.5em 0;
         text-wrap-mode: nowrap;
         text-overflow: ellipsis;
         overflow: hidden;
