@@ -162,6 +162,8 @@ namespace ScriptNuiComponents
         ///   6. Left   of the anchor
         ///   7. Fallback: best-fit clamped to viewport with a small margin
         ///
+        /// A menu taller than the viewport is as high as that and scrolls.
+        ///
         /// Because WebKitGTK does not support CSS Anchor Positioning the menu
         /// dimensions are measured in a hidden first-pass render (off-screen,
         /// visibility:hidden) via requestAnimationFrame, then the final position
@@ -180,7 +182,8 @@ namespace ScriptNuiComponents
         void openNextTo(std::string anchorId);
 
         /// Show the menu at the given viewport coordinates, clamped to the
-        /// viewport so the menu never overflows any edge.
+        /// viewport so the menu never overflows any edge. One taller than the
+        /// viewport scrolls.
         ///
         /// Uses the same two-pass rAF measurement strategy as openNextTo:
         /// the menu is rendered hidden to measure its size, then the final
