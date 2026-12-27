@@ -1051,6 +1051,7 @@ Nui::ElementRenderer MainPage::render()
 
 A context menu or dropdown list of items, separators and section headers, shown at a point (`openAt`) or next to an
 anchor element (`openNextTo`). A click on an item closes it and runs the item's action, a click outside closes it.
+A menu taller than the window is as high as the window and scrolls.
 `DropdownMenu` puts one behind a labelled button.
 
 `custom` entries show what their render function returns, for example a stepper. Clicks inside them keep the menu

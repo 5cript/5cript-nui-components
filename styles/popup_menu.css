@@ -85,6 +85,17 @@
     pointer-events: none;
 }
 
+/* ── Menu that is taller than the viewport ─────────────────────────────── */
+
+.script-nui-popup-menu--scrolling {
+    box-sizing: border-box;
+    /* Leaves the margin to the edges that popup_menu.cpp keeps. */
+    max-height: calc(100vh - 12px);
+    overflow-x: hidden;
+    overflow-y: scroll;
+    overscroll-behavior: contain;
+}
+
 /* ── Menu Item ─────────────────────────────────────────────────────────── */
 
 .script-nui-popup-menu__item {

@@ -69,6 +69,25 @@ namespace ScriptNuiComponents
         /// Minimum margin from viewport edges (px).
         constexpr double kMargin = 6.0;
 
+        constexpr char const* kScrollingClass = "script-nui-popup-menu--scrolling";
+
+        struct Measured
+        {
+            Size size{};
+            bool scrolls{};
+        };
+
+        /// Size of the menu element as it will be shown: one taller than the viewport scrolls and is as high as that.
+        Measured measure(emscripten::val const& menuEl, Size const& vp)
+        {
+            const bool scrolls = getBoundingRect(menuEl).height() > vp.height - 2 * kMargin;
+            // The scrollbar makes it wider, so it is measured with it.
+            if (scrolls)
+                menuEl["classList"].call<void>("add", std::string{kScrollingClass});
+            const Rect rect = getBoundingRect(menuEl);
+            return {.size = {rect.width(), rect.height()}, .scrolls = scrolls};
+        }
+
         /// Compute the best (left, top) position for a menu of `menu` size,
         /// anchored to `anchor`, inside a viewport of `vp` size.
         /// Priority: below-left, below-right, above-left, above-right, right, left,
@@ -145,6 +164,8 @@ namespace ScriptNuiComponents
         Nui::Observed<double> posX{0.0};
         Nui::Observed<double> posY{0.0};
         Nui::Observed<bool> measuring{false};
+        /// Rendered together with `measuring`, which changes after it.
+        bool scrolls{false};
 
         // Stable-lifetime index vector for Nui::range inside the render lambda.
         // Must outlive every render pass — keeping it on the heap here guarantees
@@ -301,6 +322,7 @@ namespace ScriptNuiComponents
     void PopupMenu::open(double x, double y)
     {
         impl_->measuring = false;
+        impl_->scrolls = false;
         impl_->posX = x;
         impl_->posY = y;
         impl_->visible = true;
@@ -320,6 +342,7 @@ namespace ScriptNuiComponents
         impl->posX = -9999.0;
         impl->posY = -9999.0;
         impl->measuring = true;
+        impl->scrolls = false;
         impl->visible = true;
         Nui::globalEventContext.executeActiveEventsImmediately();
 
@@ -356,10 +379,10 @@ namespace ScriptNuiComponents
 
                     if (!menuEl.isNull() && !menuEl.isUndefined())
                     {
-                        const Rect menuR = getBoundingRect(menuEl);
-                        const Size menu = {menuR.width(), menuR.height()};
                         const Size vp = viewportSize();
-                        const auto [x, y] = computeOptimalPosition(anchor, menu, vp);
+                        const auto menu = measure(menuEl, vp);
+                        const auto [x, y] = computeOptimalPosition(anchor, menu.size, vp);
+                        impl->scrolls = menu.scrolls;
                         impl->posX = x;
                         impl->posY = y;
                     }
@@ -403,6 +426,7 @@ namespace ScriptNuiComponents
         impl->posX = -9999.0;
         impl->posY = -9999.0;
         impl->measuring = true;
+        impl->scrolls = false;
         impl->visible = true;
         Nui::globalEventContext.executeActiveEventsImmediately();
 
@@ -421,13 +445,13 @@ namespace ScriptNuiComponents
 
                     if (!menuEl.isNull() && !menuEl.isUndefined())
                     {
-                        const Rect menuR = getBoundingRect(menuEl);
-                        const Size menu = {menuR.width(), menuR.height()};
+                        const auto menu = measure(menuEl, vp);
+                        impl->scrolls = menu.scrolls;
                         // Treat the cursor as a zero-size anchor point so the menu
                         // opens below/right of the cursor by default and flips when
                         // it would overflow the viewport.
                         const Rect anchor{x, y, x, y};
-                        const auto [fx, fy] = computeOptimalPosition(anchor, menu, vp);
+                        const auto [fx, fy] = computeOptimalPosition(anchor, menu.size, vp);
                         impl->posX = fx;
                         impl->posY = fy;
                     }
@@ -510,9 +534,11 @@ namespace ScriptNuiComponents
                         const std::string posStyle =
                             fmt::format("left:{:.1f}px;top:{:.1f}px;", impl->posX.value(), impl->posY.value());
 
-                        const std::string menuClass = isMeasuring
-                            ? "script-nui-popup-menu script-nui-popup-menu--measuring"
-                            : "script-nui-popup-menu";
+                        std::string menuClass = "script-nui-popup-menu";
+                        if (isMeasuring)
+                            menuClass += " script-nui-popup-menu--measuring";
+                        else if (impl->scrolls)
+                            menuClass += fmt::format(" {}", kScrollingClass);
 
                         return div{
                             class_ = menuClass,
