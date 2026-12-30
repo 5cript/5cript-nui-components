@@ -9,6 +9,7 @@
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
+#include <algorithm>
 #include <unordered_map>
 
 using namespace Nui;
@@ -17,16 +18,28 @@ using namespace Nui::Attributes;
 
 namespace ScriptNuiComponents
 {
+    namespace
+    {
+        /**
+         * @brief What a tab shows that can change while the tab stays.
+         */
+        struct TabState
+        {
+            std::shared_ptr<Observed<std::string>> title;
+            std::shared_ptr<Observed<bool>> closable;
+        };
+    }
+
     struct Tabs::Implementation
     {
         ClassNames classNames{};
         Observed<std::vector<Tab>> tabs{};
 
         /**
-         * @brief The titles the tabs show, by tab id. A new title changes the text of its tab alone: rendering the
-         * range anew would replace all tabs, and a click whose button is down on one of them would be lost.
+         * @brief By tab id. A change touches its own tab alone: rendering the range anew would replace all tabs, and a
+         * click whose button is down on one of them would be lost.
          */
-        std::unordered_map<int, std::shared_ptr<Observed<std::string>>> titles{};
+        std::unordered_map<int, TabState> states{};
 
         Observed<int> selectedId{-1};
         int idCounter{0};
@@ -35,11 +48,27 @@ namespace ScriptNuiComponents
         OnClose onClose{};
         OnReorder onReorder{};
 
+        /**
+         * @brief The id of the dragged tab.
+         */
         std::optional<int> dragSource;
 
         // Visual slot index where the drop-marker is shown.
         // 0 = before first tab, N = after Nth tab (0-based). -1 = hidden.
         Observed<int> dropInsertIndex{-1};
+
+        /**
+         * @brief The current position of a tab. Tabs stay rendered while others come and go, so a position from the
+         * time of rendering can be outdated.
+         */
+        std::optional<int> indexOf(int id) const
+        {
+            auto const& all = tabs.value();
+            const auto found = std::ranges::find(all, id, &Tab::id);
+            if (found == all.end())
+                return std::nullopt;
+            return static_cast<int>(found - all.begin());
+        }
     };
 
     Tabs::Tabs()
@@ -83,7 +112,10 @@ namespace ScriptNuiComponents
     int Tabs::add(std::string title, bool closable, std::optional<std::any> metadata)
     {
         const int newTabId = makeId();
-        impl_->titles[newTabId] = std::make_shared<Observed<std::string>>(title);
+        impl_->states[newTabId] = TabState{
+            .title = std::make_shared<Observed<std::string>>(title),
+            .closable = std::make_shared<Observed<bool>>(closable),
+        };
         impl_->tabs.push_back(
             Tab{
                 .id = newTabId,
@@ -99,20 +131,13 @@ namespace ScriptNuiComponents
 
     void Tabs::remove(int id)
     {
-        auto& v = impl_->tabs.value();
-        v.erase(
-            std::remove_if(
-                v.begin(),
-                v.end(),
-                [&](auto const& t)
-                {
-                    return t.id == id;
-                }
-            ),
-            v.end()
-        );
-        impl_->tabs.modify();
-        impl_->titles.erase(id);
+        const auto index = impl_->indexOf(id);
+        if (!index)
+            return;
+        impl_->tabs.erase(impl_->tabs.begin() + *index);
+        impl_->states.erase(id);
+        // The slots behind the tab move up, a drag that goes on picks its slot anew.
+        impl_->dropInsertIndex = -1;
         Nui::WebApi::Console::log("Removed tab with id", id);
     }
 
@@ -152,10 +177,14 @@ namespace ScriptNuiComponents
         return impl_->selectedId.value();
     }
 
-    // Helper: perform the reorder. `insertAt` is the slot index in the
+    // Helper: move the tab with this id. `insertAt` is the slot index in the
     // *original* array (before any removal). Called from multiple drop sites.
-    void Tabs::doReorder(int from, int insertAt)
+    void Tabs::doReorder(int id, int insertAt)
     {
+        const auto source = impl_->indexOf(id);
+        if (!source)
+            return;
+        const int from = *source;
         auto& v = impl_->tabs.value();
         // After erasing `from`, all indices above it shift down by 1.
         int adjustedTo = (insertAt > from) ? insertAt - 1 : insertAt;
@@ -172,13 +201,12 @@ namespace ScriptNuiComponents
     void Tabs::modifyTabById(int id, std::function<void(Tab*)> modifyFn)
     {
         auto* tab = getById(id);
-        const bool wasClosable = tab && tab->closable;
         modifyFn(tab);
         if (!tab)
             return;
-        *impl_->titles.at(id) = tab->title;
-        if (tab->closable != wasClosable)
-            impl_->tabs.modify();
+        auto const& state = impl_->states.at(id);
+        *state.title = tab->title;
+        *state.closable = tab->closable;
     }
 
     Nui::ElementRenderer
@@ -189,15 +217,15 @@ namespace ScriptNuiComponents
         using Nui::Elements::span;
 
         // Render a zero-width marker that expands to a green hairline when active.
-        // `slotIndex` is the insertion position this gap represents.
-        auto makeMarker = [this](long long slotIndex) -> Nui::ElementRenderer
+        // It stands for the slot before the tab with this id.
+        auto makeMarker = [this](int tabId) -> Nui::ElementRenderer
         {
             return div{
                 class_ = observe(impl_->dropInsertIndex)
                     .generate(
-                        [slotIndex](int at) -> std::string
+                        [this, tabId](int at) -> std::string
                         {
-                            return at == static_cast<int>(slotIndex)
+                            return impl_->indexOf(tabId) == at
                                 ? "script-nui-tab-drop-marker script-nui-tab-drop-marker--active"
                                 : "script-nui-tab-drop-marker";
                         }
@@ -272,15 +300,15 @@ namespace ScriptNuiComponents
                                 }
                             )}()
                 ),
-            [this, makeMarker](long long visualIndex, Tab const& tab) -> ElementRenderer
+            [this, makeMarker](long long, Tab const& tab) -> ElementRenderer
             {
                 auto const& classNames = impl_->classNames;
-                auto const& title = impl_->titles.at(tab.id);
+                auto const& state = impl_->states.at(tab.id);
                 return div{
                     class_ = classNames.item,
                 }(
-                    // ── marker BEFORE this tab (slot == visualIndex) ──────
-                    makeMarker(visualIndex),
+                    // ── marker BEFORE this tab ────────────────────────────
+                    makeMarker(tab.id),
 
                     // ── the tab ───────────────────────────────────────────
                     div{
@@ -308,9 +336,9 @@ namespace ScriptNuiComponents
                                 impl_->selectedId = tabId;
                         },
 
-                        "dragstart"_event = [this, i = visualIndex](WebApi::DragEvent e)
+                        "dragstart"_event = [this, tabId = tab.id](WebApi::DragEvent e)
                         {
-                            impl_->dragSource = static_cast<int>(i);
+                            impl_->dragSource = tabId;
                             e.val()["dataTransfer"].call<void>(
                                 "setData", Nui::val("text/plain"), Nui::val(""));
                         },
@@ -324,9 +352,12 @@ namespace ScriptNuiComponents
 
                         // Read cursor position within this tab to decide which
                         // neighbouring slot boundary is closer.
-                        "dragover"_event = [this, i = visualIndex](WebApi::DragEvent e)
+                        "dragover"_event = [this, tabId = tab.id](WebApi::DragEvent e)
                         {
                             e.preventDefault();
+                            const auto index = impl_->indexOf(tabId);
+                            if (!index)
+                                return;
                             auto rect   = e.val()["currentTarget"]
                                             .call<Nui::val>("getBoundingClientRect");
                             double left  = rect["left"].as<double>();
@@ -334,8 +365,8 @@ namespace ScriptNuiComponents
                             double cx    = e.val()["clientX"].as<double>();
 
                             int newInsert = (cx - left < width / 2.0)
-                                ? static_cast<int>(i)
-                                : static_cast<int>(i) + 1;
+                                ? *index
+                                : *index + 1;
 
                             if (impl_->dropInsertIndex.value() != newInsert)
                             {
@@ -356,23 +387,27 @@ namespace ScriptNuiComponents
                         }
                     }(
                         span{class_ = classNames.label}(
-                            observe(title),
+                            observe(state.title),
                             [](std::string const& current)
                             {
                                 return current;
                             }
                         ),
-                        tab.closable
-                            ? button{
-                                class_ = classNames.closeButton,
-                                onClick = [this, tabId = tab.id](Nui::WebApi::MouseEvent e)
+                        button{
+                            class_ = classNames.closeButton,
+                            style = observe(state.closable).generate(
+                                [](bool closable) -> std::string
                                 {
-                                    e.stopPropagation();
-                                    if (impl_->onClose && impl_->onClose(tabId))
-                                        remove(tabId);
+                                    return closable ? "" : "display: none";
                                 }
-                              }("x")
-                            : Nui::ElementRenderer{Nui::nil()}
+                            ),
+                            onClick = [this, tabId = tab.id](Nui::WebApi::MouseEvent e)
+                            {
+                                e.stopPropagation();
+                                if (impl_->onClose && impl_->onClose(tabId))
+                                    remove(tabId);
+                            }
+                        }("x")
                     )
                 );
             }
