@@ -78,7 +78,7 @@ namespace ScriptNuiComponents
         int makeId() const;
 
       private:
-        void doReorder(int from, int insertAt);
+        void doReorder(int id, int insertAt);
 
         struct Implementation;
         std::unique_ptr<Implementation> impl_;
