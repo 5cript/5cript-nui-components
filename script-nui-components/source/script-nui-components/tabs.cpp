@@ -9,6 +9,8 @@
 #include <fmt/format.h>
 #include <fmt/ranges.h>
 
+#include <unordered_map>
+
 using namespace Nui;
 using namespace Nui::Elements;
 using namespace Nui::Attributes;
@@ -19,6 +21,13 @@ namespace ScriptNuiComponents
     {
         ClassNames classNames{};
         Observed<std::vector<Tab>> tabs{};
+
+        /**
+         * @brief The titles the tabs show, by tab id. A new title changes the text of its tab alone: rendering the
+         * range anew would replace all tabs, and a click whose button is down on one of them would be lost.
+         */
+        std::unordered_map<int, std::shared_ptr<Observed<std::string>>> titles{};
+
         Observed<int> selectedId{-1};
         int idCounter{0};
 
@@ -74,6 +83,7 @@ namespace ScriptNuiComponents
     int Tabs::add(std::string title, bool closable, std::optional<std::any> metadata)
     {
         const int newTabId = makeId();
+        impl_->titles[newTabId] = std::make_shared<Observed<std::string>>(title);
         impl_->tabs.push_back(
             Tab{
                 .id = newTabId,
@@ -102,6 +112,7 @@ namespace ScriptNuiComponents
             v.end()
         );
         impl_->tabs.modify();
+        impl_->titles.erase(id);
         Nui::WebApi::Console::log("Removed tab with id", id);
     }
 
@@ -161,8 +172,12 @@ namespace ScriptNuiComponents
     void Tabs::modifyTabById(int id, std::function<void(Tab*)> modifyFn)
     {
         auto* tab = getById(id);
+        const bool wasClosable = tab && tab->closable;
         modifyFn(tab);
-        if (tab)
+        if (!tab)
+            return;
+        *impl_->titles.at(id) = tab->title;
+        if (tab->closable != wasClosable)
             impl_->tabs.modify();
     }
 
@@ -260,6 +275,7 @@ namespace ScriptNuiComponents
             [this, makeMarker](long long visualIndex, Tab const& tab) -> ElementRenderer
             {
                 auto const& classNames = impl_->classNames;
+                auto const& title = impl_->titles.at(tab.id);
                 return div{
                     class_ = classNames.item,
                 }(
@@ -339,7 +355,13 @@ namespace ScriptNuiComponents
                             impl_->dragSource.reset();
                         }
                     }(
-                        span{class_ = classNames.label}(tab.title),
+                        span{class_ = classNames.label}(
+                            observe(title),
+                            [](std::string const& current)
+                            {
+                                return current;
+                            }
+                        ),
                         tab.closable
                             ? button{
                                 class_ = classNames.closeButton,
