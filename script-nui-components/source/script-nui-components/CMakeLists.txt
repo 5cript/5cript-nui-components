@@ -39,5 +39,6 @@ target_link_libraries(
     script-nui-components
     PUBLIC
         nui-frontend
+        fmt::fmt
         ui5-sap-icons
 )
