@@ -3,6 +3,7 @@ cmake_minimum_required(VERSION 3.21)
 project(script-nui-components VERSION 0.1.0)
 
 if (EMSCRIPTEN)
+    include("${CMAKE_CURRENT_LIST_DIR}/_cmake/fmt.cmake")
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/script-nui-components/source/script-nui-components)
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/ui5-sap-icons)
 endif()
